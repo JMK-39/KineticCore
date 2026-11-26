@@ -1,3 +1,13 @@
+2026年11月27日 — 26.11.27 — Structure preview camera and keyboard controls / 结构预览视角与键盘控制
+
+**English**
+
+- Structure previews accept screen-relative arrow-key panning. Hold Shift for a larger step. The public structure view API can capture and restore the camera when an editor reopens, including its focus point and zoom.
+
+**简体中文**
+
+- 方向键可沿屏幕方向平移结构预览，按住 Shift 可加大步长。公共结构预览组件支持保存和恢复相机，编辑器重新打开时可还原视角、焦点和缩放。
+
 2026年11月26日 — 26.11.26 — Structure preview picking and first-join equipment saves / 结构预览点选与首次进入装备存档修复
 
 **English**

@@ -1,10 +1,12 @@
 package dev.xyat.kineticcore.api.client.gui.widget;
 
+import dev.xyat.kineticcore.api.client.gui.input.KeyInput;
 import dev.xyat.kineticcore.api.client.gui.input.MouseDragInput;
 import dev.xyat.kineticcore.api.client.gui.input.MouseInput;
 import dev.xyat.kineticcore.api.client.gui.input.ScrollInput;
 import dev.xyat.kineticcore.api.client.gui.render.KineticGraphics;
 import dev.xyat.kineticcore.api.client.gui.theme.KineticTheme;
+import dev.xyat.kineticcore.api.client.input.KineticKeyBindings.Key;
 import dev.xyat.kineticcore.api.text.KineticI18n;
 import dev.xyat.kineticcore.api.world.structure.KineticBlockSnapshot;
 import dev.xyat.kineticcore.internal.client.gui.render.GuiGraphicsAdapter;
@@ -14,6 +16,7 @@ import dev.xyat.kineticcore.internal.client.render.structure.StructurePreviewRun
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -114,6 +117,7 @@ public final class KineticStructureView extends KineticCustomControl {
     @Nullable private Vector3f target;
     private float shownZoom = 1F;
     @Nullable private Vector3f shownTarget;
+    @Nullable private CameraState pendingCamera;
     private long lastFrame;
     private int cutY = Integer.MAX_VALUE;
     // A button went down on the view and has not come up yet.
@@ -170,6 +174,7 @@ public final class KineticStructureView extends KineticCustomControl {
             shownTarget = null;
         }
         if (snapshot != null) {
+            if (pendingCamera != null) restoreCamera(pendingCamera);
             loading = -1F;
             message = null;
         }
@@ -311,6 +316,7 @@ public final class KineticStructureView extends KineticCustomControl {
      * Angles are in degrees and any value is taken; at zoom 1 the whole snapshot fits, larger values come closer.
      */
     public void setView(float yaw, float pitch, float zoom) {
+        pendingCamera = null;
         this.yaw = wrap(yaw);
         this.pitch = wrap(pitch);
         this.zoom = Math.max(MIN_ZOOM, zoom);
@@ -332,6 +338,41 @@ public final class KineticStructureView extends KineticCustomControl {
     /** How close the camera is: 1 fits the whole snapshot, larger values are closer. */
     public float zoom() {
         return zoom;
+    }
+
+    /** A snapshot-free bookmark. Targets use original block coordinates relative to this preview's origin. */
+    public record CameraState(float yaw, float pitch, float zoom, float displayedZoom,
+                              @Nullable Vec3 target, @Nullable Vec3 displayedTarget) {}
+
+    /** Captures both the camera destination and the currently displayed camera during an animated movement. */
+    public CameraState cameraState() {
+        if (pendingCamera != null) return pendingCamera;
+        int scale = snapshot == null ? 1 : snapshot.scale();
+        return new CameraState(yaw, pitch, zoom, shownZoom, blockPoint(target, scale), blockPoint(shownTarget, scale));
+    }
+
+    /** Restores a bookmark for the same structure and origin, even before its snapshot has arrived. */
+    public void restoreCamera(CameraState state) {
+        Objects.requireNonNull(state);
+        if (snapshot == null) {
+            pendingCamera = state;
+            return;
+        }
+        setView(state.yaw(), state.pitch(), state.zoom());
+        shownZoom = Math.max(MIN_ZOOM, state.displayedZoom());
+        target = cellPoint(state.target(), snapshot.scale());
+        shownTarget = cellPoint(state.displayedTarget(), snapshot.scale());
+        lastFrame = System.nanoTime();
+    }
+
+    @Nullable
+    private static Vec3 blockPoint(@Nullable Vector3f point, int scale) {
+        return point == null ? null : new Vec3(point.x * (double) scale, point.y * (double) scale, point.z * (double) scale);
+    }
+
+    @Nullable
+    private static Vector3f cellPoint(@Nullable Vec3 point, int scale) {
+        return point == null ? null : new Vector3f((float) (point.x / scale), (float) (point.y / scale), (float) (point.z / scale));
     }
 
     /** Back to the default angle, zoom and position. */
@@ -773,17 +814,39 @@ public final class KineticStructureView extends KineticCustomControl {
             // Upside down, the vertical axis points the other way; turning with the drag keeps following the mouse.
             float sense = Math.cos(Math.toRadians(pitch)) < 0 ? -1F : 1F;
             yaw = wrap(yaw + sense * (float) input.deltaX() * TURN_PER_PIXEL);
-        } else if (snapshot != null) {
-            // The structure follows the mouse at the target's depth.
-            float units = PreviewCamera.unitsPerPixel(fit() / zoom, controlHeight() - 2);
-            Vector3f move = PreviewCamera.axis(yaw, pitch, 1F, 0F, 0F).mul((float) -input.deltaX() * units)
-                    .add(PreviewCamera.axis(yaw, pitch, 0F, 1F, 0F).mul((float) input.deltaY() * units));
-            if (target == null) target = middle();
-            target.add(move);
-            if (shownTarget == null) shownTarget = middle();
-            shownTarget.add(move);
-        }
+        } else if (snapshot != null) pan((float) input.deltaX(), (float) input.deltaY());
         return true;
+    }
+
+    private void pan(float dx, float dy) {
+        float units = PreviewCamera.unitsPerPixel(fit() / shownZoom, controlHeight() - 2);
+        Vector3f move = PreviewCamera.axis(yaw, pitch, -dx * units, dy * units, 0F);
+        if (target == null) target = middle();
+        if (shownTarget == null) shownTarget = middle();
+        target.add(move);
+        shownTarget.add(move);
+    }
+
+    /** Moves the picture in the arrow's screen direction. Pages may forward keys when no control owns focus. */
+    public boolean panWithArrow(KeyInput input) {
+        if (snapshot == null || !controlVisible() || !isEnabled() || input.hasAlt() || input.hasControl()) return false;
+        int step = input.hasShift() ? 32 : 12;
+        if (input.is(Key.LEFT)) pan(-step, 0);
+        else if (input.is(Key.RIGHT)) pan(step, 0);
+        else if (input.is(Key.UP)) pan(0, -step);
+        else if (input.is(Key.DOWN)) pan(0, step);
+        else return false;
+        return true;
+    }
+
+    @Override
+    protected boolean isFocusable() {
+        return true;
+    }
+
+    @Override
+    protected boolean onKeyPress(KeyInput input) {
+        return panWithArrow(input);
     }
 
     @Override

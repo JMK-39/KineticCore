@@ -126,6 +126,7 @@ public final class StructureViewValidation {
                 case 1 -> {
                     // Meshing a slice per frame finishes this small house within a few frames; wait one second.
                     if (page.view == null || ticks < 20) return;
+                    checkCameraRoundTrip(page.view, page.snapshot);
                     capture("default");
                     next();
                 }
@@ -628,6 +629,22 @@ public final class StructureViewValidation {
         *///?} else {
         screen.mouseScrolled(x, y, delta);
         //?}
+    }
+
+    private static void checkCameraRoundTrip(KineticStructureView view, KineticBlockSnapshot snapshot) {
+        view.setView(109, -37, 2);
+        view.lookAt(4.5, 5, 8.5);
+        var before = view.cameraState();
+        require(view.panWithArrow(new dev.xyat.kineticcore.api.client.gui.input.KeyInput(262, 0, 0)), "right arrow pans");
+        var panned = view.cameraState();
+        require(!before.target().equals(panned.target()), "panning moves the camera target");
+        require(before.zoom() == panned.zoom() && before.yaw() == panned.yaw(), "pan keeps zoom and yaw");
+        KineticStructureView reentered = new KineticStructureView(200, 24, 436, 332);
+        reentered.restoreCamera(panned);
+        reentered.setSnapshot(snapshot);
+        require(panned.equals(reentered.cameraState()), "a delayed snapshot restores target and eased camera");
+        require(!reentered.panWithArrow(new dev.xyat.kineticcore.api.client.gui.input.KeyInput(65, 0, 0)), "letters stay available");
+        view.resetView();
     }
 
     private static void require(boolean valid, String message) {
