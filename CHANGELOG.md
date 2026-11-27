@@ -2,11 +2,13 @@
 
 **English**
 
-- Structure previews accept screen-relative arrow-key panning. Hold Shift for a larger step. The public structure view API can capture and restore the camera when an editor reopens, including its focus point and zoom.
+- In a structure preview, press an arrow key to move the camera in that direction. Hold Shift for a larger step. Right-drag or middle-drag to pull the structure along with the pointer. The public structure view API can capture and restore the camera when an editor reopens, including its focus point and zoom.
+- Add-ons can draw translucent block-model faces in the world using the current resource pack's block atlas. The new world-render batch uses terrain depth so a block in front of the preview hides the part behind it.
 
 **简体中文**
 
-- 方向键可沿屏幕方向平移结构预览，按住 Shift 可加大步长。公共结构预览组件支持保存和恢复相机，编辑器重新打开时可还原视角、焦点和缩放。
+- 结构预览中，按方向键可向对应方向移动镜头，按住 Shift 可加大步长；右键或中键拖动时，结构跟随鼠标。公共结构预览组件支持保存和恢复相机，编辑器重新打开时可还原视角、焦点和缩放。
+- 附属模组可以使用当前资源包的方块图集，在世界中绘制半透明的方块模型面。场景深度参与绘制，前方地形会挡住后面的投影。
 
 2026年11月26日 — 26.11.26 — Structure preview picking and first-join equipment saves / 结构预览点选与首次进入装备存档修复
 

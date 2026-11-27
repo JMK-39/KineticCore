@@ -632,6 +632,15 @@ public final class StructureViewValidation {
     }
 
     private static void checkCameraRoundTrip(KineticStructureView view, KineticBlockSnapshot snapshot) {
+        view.setView(0, 0, 2);
+        view.lookAt(4.5, 5, 8.5);
+        var start = view.cameraState().target();
+        require(view.panWithArrow(new dev.xyat.kineticcore.api.client.gui.input.KeyInput(262, 0, 0)), "right arrow handled");
+        var right = view.cameraState().target();
+        require(right.x > start.x && right.y == start.y && right.z == start.z, "right arrow moves the camera right");
+        require(view.panWithArrow(new dev.xyat.kineticcore.api.client.gui.input.KeyInput(265, 0, 1)), "Shift + up arrow handled");
+        var up = view.cameraState().target();
+        require(up.y - right.y > right.x - start.x && up.x == right.x && up.z == right.z, "Shift + up moves the camera farther upward");
         view.setView(109, -37, 2);
         view.lookAt(4.5, 5, 8.5);
         var before = view.cameraState();

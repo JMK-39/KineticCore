@@ -141,6 +141,48 @@ public final class KineticWorldRender {
         return new GlowBatch(Objects.requireNonNull(context, "context"), false);
     }
 
+    /** Begins a depth-tested, alpha-blended batch of textured world geometry using the current block atlas. */
+    public static BlockAtlasBatch beginBlockAtlasBatch(KineticClientEvents.LevelRenderContext context) {
+        return new BlockAtlasBatch(Objects.requireNonNull(context, "context"));
+    }
+
+    /** Batches model quads without changing any blocks in the level. Close before starting another effect batch. */
+    public static final class BlockAtlasBatch implements AutoCloseable {
+        private final KineticClientEvents.LevelRenderContext context;
+        private final Vec3 camera;
+        private boolean closed;
+
+        private BlockAtlasBatch(KineticClientEvents.LevelRenderContext context) {
+            KineticWorldRenderRuntime.installViewCapture();
+            this.context = context;
+            this.camera = KineticWorldRenderRuntime.cameraPosition(context.camera());
+        }
+
+        /** Current world-space camera position, for distance or face culling. */
+        public Vec3 cameraPosition() {
+            return camera;
+        }
+
+        /**
+         * Draws four block-model vertices. Each vertex supplies local x, y, z and normalized block-atlas u, v.
+         * Local coordinates are scaled by the supplied extents and translated to the world origin (x, y, z).
+         * The caller retains the array and must refresh atlas UVs after a resource reload.
+         */
+        public void quad(double x, double y, double z, float width, float height, float depth, float[] vertices, int argb) {
+            if (!closed && vertices != null && vertices.length == 20)
+                KineticWorldRenderRuntime.blockAtlasQuad(context.poseStack(), x - camera.x, y - camera.y, z - camera.z,
+                        width, height, depth, vertices, argb);
+        }
+
+        @Override
+        public void close() {
+            if (!closed) {
+                closed = true;
+                KineticWorldRenderRuntime.endBlockAtlasBatch(context.projectionMatrix());
+            }
+        }
+    }
+
     /**
      * Quads in world space, glowing or tinted; see {@link #beginGlowBatch(KineticClientEvents.LevelRenderContext)}
      * and {@link #beginTintBatch(KineticClientEvents.LevelRenderContext)}.

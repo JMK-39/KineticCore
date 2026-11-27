@@ -814,27 +814,30 @@ public final class KineticStructureView extends KineticCustomControl {
             // Upside down, the vertical axis points the other way; turning with the drag keeps following the mouse.
             float sense = Math.cos(Math.toRadians(pitch)) < 0 ? -1F : 1F;
             yaw = wrap(yaw + sense * (float) input.deltaX() * TURN_PER_PIXEL);
-        } else if (snapshot != null) pan((float) input.deltaX(), (float) input.deltaY());
+        } else if (snapshot != null) {
+            // Dragging carries the model with the pointer; screen Y increases downward.
+            moveCamera((float) -input.deltaX(), (float) input.deltaY());
+        }
         return true;
     }
 
-    private void pan(float dx, float dy) {
+    private void moveCamera(float right, float up) {
         float units = PreviewCamera.unitsPerPixel(fit() / shownZoom, controlHeight() - 2);
-        Vector3f move = PreviewCamera.axis(yaw, pitch, -dx * units, dy * units, 0F);
+        Vector3f move = PreviewCamera.axis(yaw, pitch, right * units, up * units, 0F);
         if (target == null) target = middle();
         if (shownTarget == null) shownTarget = middle();
         target.add(move);
         shownTarget.add(move);
     }
 
-    /** Moves the picture in the arrow's screen direction. Pages may forward keys when no control owns focus. */
+    /** Moves the camera along its right and up axes. Pages may forward keys when no control owns focus. */
     public boolean panWithArrow(KeyInput input) {
         if (snapshot == null || !controlVisible() || !isEnabled() || input.hasAlt() || input.hasControl()) return false;
         int step = input.hasShift() ? 32 : 12;
-        if (input.is(Key.LEFT)) pan(-step, 0);
-        else if (input.is(Key.RIGHT)) pan(step, 0);
-        else if (input.is(Key.UP)) pan(0, -step);
-        else if (input.is(Key.DOWN)) pan(0, step);
+        if (input.is(Key.LEFT)) moveCamera(-step, 0);
+        else if (input.is(Key.RIGHT)) moveCamera(step, 0);
+        else if (input.is(Key.UP)) moveCamera(0, step);
+        else if (input.is(Key.DOWN)) moveCamera(0, -step);
         else return false;
         return true;
     }

@@ -64,6 +64,12 @@ public final class KineticWorldRenderRuntime {
             *///?} else {
             ThickWorldLineType.createGlowType();
             //?}
+    private static final RenderType BLOCK_ATLAS =
+            //? if >=26.1 {
+            /*net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentEmissive(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS, false);
+            *///?} else {
+            RenderType.entityTranslucentEmissive(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS, false);
+            //?}
     /** Tinted quads: ordinary alpha blending, no culling, depth-tested without writing depth. */
     private static final RenderType TINT =
             //? if >=26.1 {
@@ -224,6 +230,34 @@ public final class KineticWorldRenderRuntime {
         glowVertex(consumer, pose, cameraPosition, d, argbD);
     }
 
+    public static void blockAtlasQuad(PoseStack poseStack, double x, double y, double z, float width, float height,
+                                      float depth, float[] vertices, int argb) {
+        VertexConsumer consumer = EFFECTS.getBuffer(BLOCK_ATLAS);
+        //? if >=26.1 {
+        /*Matrix4f pose = poseStack.last().pose();
+        *///?} else {
+        Matrix4f pose = viewRecorded ? IDENTITY : poseStack.last().pose();
+        //?}
+        for (int i = 0; i < vertices.length; i += 5) {
+            float vx = (float)(x + width * vertices[i]);
+            float vy = (float)(y + height * vertices[i + 1]);
+            float vz = (float)(z + depth * vertices[i + 2]);
+            //? if >=1.21 {
+            /*consumer.addVertex(pose, vx, vy, vz).setColor(argb).setUv(vertices[i + 3], vertices[i + 4])
+                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880)
+                    .setNormal(0, 1, 0);
+            *///?} else {
+            consumer.vertex(pose, vx, vy, vz).color(argb >>> 16 & 255, argb >>> 8 & 255, argb & 255, argb >>> 24)
+                    .uv(vertices[i + 3], vertices[i + 4]).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .uv2(15728880).normal(0, 1, 0).endVertex();
+            //?}
+        }
+    }
+
+    public static void endBlockAtlasBatch(Matrix4f projection) {
+        endEffectBatch(BLOCK_ATLAS, projection);
+    }
+
     private static void glowVertex(VertexConsumer consumer, Matrix4f pose, Vec3 camera, Vec3 point, int argb) {
         float x = (float) (point.x - camera.x);
         float y = (float) (point.y - camera.y);
@@ -246,8 +280,12 @@ public final class KineticWorldRenderRuntime {
      * stage's own projection is set as well.
      */
     public static void endGlowBatch(boolean additive, Matrix4f projection) {
+        endEffectBatch(additive ? GLOW : TINT, projection);
+    }
+
+    private static void endEffectBatch(RenderType layer, Matrix4f projection) {
         //? if >=26.1 {
-        /*EFFECTS.endBatch(additive ? GLOW : TINT);
+        /*EFFECTS.endBatch(layer);
         *///?} else {
         //? if >=1.20.5 {
         /*Matrix4fStack modelView = RenderSystem.getModelViewStack();
@@ -265,7 +303,7 @@ public final class KineticWorldRenderRuntime {
         RenderSystem.backupProjectionMatrix();
         if (projection != null) RenderSystem.setProjectionMatrix(projection, RenderSystem.getVertexSorting());
         try {
-            EFFECTS.endBatch(additive ? GLOW : TINT);
+            EFFECTS.endBatch(layer);
         } finally {
             RenderSystem.restoreProjectionMatrix();
             //? if >=1.20.5 {
