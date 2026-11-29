@@ -12,6 +12,7 @@ import java.util.*;
 
 public class SetSpawnConfig {
     private static final Path CONFIG_PATH = KineticPaths.configFile("kineticcore/core/spawn_location.toml");
+    private static final boolean DEFAULT_ENABLE_STRUCTURES = false;
     private static CommentedFileConfig configData;
 
     public static boolean enableCustomSpawn = true;
@@ -27,7 +28,7 @@ public class SetSpawnConfig {
     public static boolean enableBiomes = false;
     public static List<String> setspawnBiomes = new ArrayList<>();
 
-    public static boolean enableStructures = true;
+    public static boolean enableStructures = DEFAULT_ENABLE_STRUCTURES;
     public static List<String> setspawnStructures = new ArrayList<>();
 
     private static final List<String> DEFAULT_BIOMES = Arrays.asList(
@@ -151,9 +152,9 @@ public class SetSpawnConfig {
                  允许作为出生点的生物群系列表。默认: 平原、沙漠、热带草原。
                  List of allowed spawn biomes. Default: Plains, Desert, Savanna.""");
 
-        define("setspawn.rule_structure.enable", true, """
-                 优先级 3: 是否启用结构搜索。若启用，将在匹配的维度和群系中寻找列表中的结构作为出生点。
-                 Priority 3: Enable structure search. If enabled, it will search for structures in the list within matching dimensions and biomes.""");
+        define("setspawn.rule_structure.enable", DEFAULT_ENABLE_STRUCTURES, """
+                 优先级 3: 是否在匹配的维度和群系中搜索结构作为首次出生点。默认关闭。
+                 Priority 3: Search for a structure in matching dimensions and biomes for the initial spawn. Off by default.""");
 
         define("setspawn.rule_structure.list", DEFAULT_STRUCTURES, """
                  允许作为出生点的结构列表。默认: 原版所有村庄类型。
@@ -181,7 +182,7 @@ public class SetSpawnConfig {
         enableBiomes = configData.getOrElse("setspawn.rule_biome.enable", false);
         setspawnBiomes = readStringList("setspawn.rule_biome.list", DEFAULT_BIOMES);
 
-        enableStructures = configData.getOrElse("setspawn.rule_structure.enable", true);
+        enableStructures = configData.getOrElse("setspawn.rule_structure.enable", DEFAULT_ENABLE_STRUCTURES);
         setspawnStructures = readStringList("setspawn.rule_structure.list", DEFAULT_STRUCTURES);
     }
 

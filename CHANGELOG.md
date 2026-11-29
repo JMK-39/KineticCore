@@ -1,3 +1,13 @@
+2026年11月30日 — 26.11.30 — Initial spawn structure search off by default / 首次出生点默认关闭结构搜索
+
+**English**
+
+- New configurations start with structure search disabled. The village list stays available in the spawn rules editor. Existing configurations keep their saved settings.
+
+**简体中文**
+
+- 新配置默认关闭首次出生点的结构搜索。出生规则编辑器仍提供村庄候选列表，已有配置会保留原先保存的开关。
+
 2026年11月27日 — 26.11.27 — Structure preview camera and keyboard controls / 结构预览视角与键盘控制
 
 **English**
