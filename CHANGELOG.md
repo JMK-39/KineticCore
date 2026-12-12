@@ -1,3 +1,13 @@
+2026年12月12日 — 26.12.12 — Show the selected item category on open / 打开物品搜索器时定位预选分类
+
+**English**
+
+- When an editor opens the item picker with a preset category, the sidebar scrolls to the selection. You can then scroll freely or switch to another mod.
+
+**简体中文**
+
+- 从编辑器打开物品搜索器时，左栏会自动滚动到预选分类，方便在大型整合包里找到当前模组。定位只在打开时执行一次，之后可以自由滚动或切换模组。
+
 2026年11月30日 — 26.11.30 — Initial spawn structure search off by default / 首次出生点默认关闭结构搜索
 
 **English**

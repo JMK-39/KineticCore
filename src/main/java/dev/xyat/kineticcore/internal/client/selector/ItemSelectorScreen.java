@@ -207,6 +207,11 @@ public class ItemSelectorScreen extends KineticScreen {
         loadPlayerStacks();
         loadFilters();
         rebuildCategoryEntries();
+        // Reveal a requested category once. Later UI rebuilds must preserve manual scrolling.
+        if (preset != null && categoryKey != null) {
+            int selected = activeCategoryIndex();
+            if (selected >= 0) categoryScroll.setOffset(selected - CATEGORY_ROWS_VISIBLE / 2);
+        }
         if (mode != 0 && mode != 1) {
             mode = 0;
         }
